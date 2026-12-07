@@ -75,6 +75,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
  <label><input type="checkbox" id="k_elec" checked>S/E + acometida</label>
  <label><input type="checkbox" id="k_premval" checked>Zonificación PREMVAL</label>
  <label><input type="checkbox" id="k_topo">Levantamiento topo (dic-2024)</label>
+ <label><input type="checkbox" id="k_c30" checked>Cota de seguridad +30 m</label>
  <label><input type="checkbox" id="k_lab" checked>Etiquetas</label>
  <div class="mut" style="margin-top:4px">Exageración vertical <span id="exv"></span></div>
  <input type="range" id="ex" min="1" max="5" step="0.5" value="2">
@@ -1336,7 +1337,84 @@ function build() {
   (function () { const m = new THREE.Mesh(new THREE.SphereGeometry(18, 12, 8), new THREE.MeshBasicMaterial({color: 0x2f8cff})); m.position.set(X(TORPEDERAS[0]), hY(X(TORPEDERAS[0]), Z(TORPEDERAS[1])) + 16, Z(TORPEDERAS[1])); ptsG.add(m); })();
   labG.children.forEach(s => { const [x, z] = s.userData.p; s.position.set(x, hY(x,z) + (s.userData.off || 30) * Math.max(1, EX*.6), z); });
   document.getElementById('exv').textContent = REL ? '×' + EX.toFixed(1) : '(relieve apagado)';
+  upd30();
 }
+// ── CAPA COTA DE SEGURIDAD +30 m (DIRECTEMAR/ITIC · referencia ITIC) ──
+const C30 = 30;
+const grp30 = new THREE.Group(); scene.add(grp30);
+// superficie del corte: sólo las celdas de terreno entre 0,5 y 30 m (no cubre el mar)
+(function () {
+  const step = 4, pos = [], idx = [];
+  let n = 0;
+  const xAt = j => j/(GW-1)*W, zAt = i => i/(GH-1)*H;
+  for (let i = 0; i < GH-1; i += step) for (let j = 0; j < GW-1; j += step) {
+    const i2 = Math.min(i+step, GH-1), j2 = Math.min(j+step, GW-1);
+    const q = [dem[i*GW+j], dem[i2*GW+j], dem[i*GW+j2], dem[i2*GW+j2]];
+    if (Math.max(...q) <= 0.5) continue;            // mar: no se pinta
+    if (Math.min(...q) > C30) continue;             // el plano queda enterrado
+    const x0 = xAt(j), x1 = xAt(j2), z0 = zAt(i), z1 = zAt(i2);
+    pos.push(x0,0,z0, x1,0,z0, x1,0,z1, x0,0,z1);
+    idx.push(n,n+1,n+2, n,n+2,n+3); n += 4;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:0xe00000, transparent:true, opacity:0.24, side:THREE.DoubleSide, depthWrite:false}));
+  m.renderOrder = 4; m.name = 'plano30'; grp30.add(m);
+})();
+// traza de la intersección terreno ↔ plano de 30 m (marching squares sobre el DEM embebido)
+(function () {
+  const segs = [], v = (i,j) => dem[i*GW+j] - C30;
+  const xAt = j => j/(GW-1)*W, zAt = i => i/(GH-1)*H;
+  const ip = (a,b,va,vb) => a + (b-a)*(0-va)/(vb-va);
+  for (let i=0;i<GH-1;i++) for (let j=0;j<GW-1;j++) {
+    const v00=v(i,j), v01=v(i,j+1), v11=v(i+1,j+1), v10=v(i+1,j);
+    if ((v00>0)===(v01>0) && (v01>0)===(v11>0) && (v11>0)===(v10>0)) continue;
+    const p = [];
+    if ((v00>0)!==(v01>0)) p.push([ip(xAt(j),xAt(j+1),v00,v01), zAt(i)]);
+    if ((v01>0)!==(v11>0)) p.push([xAt(j+1), ip(zAt(i),zAt(i+1),v01,v11)]);
+    if ((v11>0)!==(v10>0)) p.push([ip(xAt(j+1),xAt(j),v11,v10), zAt(i+1)]);
+    if ((v10>0)!==(v00>0)) p.push([xAt(j), ip(zAt(i+1),zAt(i),v10,v00)]);
+    if (p.length === 2) segs.push(p[0], p[1]);
+    else if (p.length === 4) segs.push(p[0], p[1], p[2], p[3]);
+  }
+  const arr = new Float32Array(segs.length*3);
+  segs.forEach((p,k) => { arr[k*3]=p[0]; arr[k*3+1]=0; arr[k*3+2]=p[1]; });
+  const g30 = new THREE.BufferGeometry();
+  g30.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const l30 = new THREE.LineSegments(g30, new THREE.LineBasicMaterial({color:0xff2b2b, transparent:true, opacity:0.95}));
+  l30.renderOrder = 6; l30.name = 'traza30'; grp30.add(l30);
+  window.__segs30 = segs.length/2;
+})();
+// velo del terreno que queda bajo la cota 30
+(function () {
+  const S = 4, w = Math.ceil(TW/S), h = Math.ceil(TH/S);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'), img = g.createImageData(w, h), D = img.data;
+  for (let py=0; py<h; py++) {
+    const z = py/h*H;
+    for (let px=0; px<w; px++) {
+      const x = px/w*W, e = hRaw(x, z), o = (py*w+px)*4;
+      if (e > 0.5 && e <= C30) { D[o]=192; D[o+1]=0; D[o+2]=0; D[o+3]=110; }
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = ANI;
+  const m = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3}));
+  m.renderOrder = 4.5; m.name = 'velo30'; grp30.add(m);
+})();
+// etiqueta de la cota
+const lab30 = label(['Cota de seguridad +30 m', 'Área de seguridad · DIRECTEMAR/ITIC'], '#ff3b30', false);
+lab30.userData.p = [W*0.42, H*0.30]; lab30.userData.off = 26; labG.add(lab30);
+function upd30() {
+  const y = (C30 - zmin) * EX;
+  const pl = grp30.getObjectByName('plano30'); if (pl) pl.position.y = y;
+  const tr = grp30.getObjectByName('traza30'); if (tr) tr.position.y = y + 0.8;
+  grp30.visible = document.getElementById('k_c30').checked;
+  const v = grp30.getObjectByName('velo30'); if (v) v.visible = REL;
+  if (pl) pl.visible = REL; if (tr) tr.visible = REL;
+}
+document.getElementById('k_c30').addEventListener('change', upd30);
 build();
 function scaleLabels() { const f = Math.tan(camera.fov*Math.PI/360)*2/innerHeight, m = Math.min(innerWidth, innerHeight); labG.children.forEach(s => { const d = camera.position.distanceTo(s.position); const hpx = s.userData.big ? Math.min(38, Math.max(20, m*.045)) : Math.max(15, Math.min(20, m*.024)); const hw = d*f*hpx; s.userData.hpx = hpx; s.scale.set(hw*s.userData.ar, hw, 1); }); }
 const C = new THREE.Vector3(W/2, hY(W/2, H/2), H/2);  // centro de la caja (corredor predio–costa)
