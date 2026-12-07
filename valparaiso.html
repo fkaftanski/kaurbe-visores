@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellips
 .btns button{background:#1d2632;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer}
 .btns button:hover{border-color:#4d8dff}
 #ex{width:100%;accent-color:#4d8dff}
-#legend{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:calc(14px + env(safe-area-inset-left,0px));font-size:12px}
+#legend{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:calc(14px + env(safe-area-inset-left,0px));font-size:12px;max-width:min(420px,calc(100vw - 28px))}
 #legend table{border-collapse:collapse;font-variant-numeric:tabular-nums} #legend td{padding:2px 10px 2px 0;white-space:nowrap}
 #legend th{text-align:left;font-weight:600;color:var(--mut);font-size:11px;padding:0 10px 3px 0} #legend td.n{text-align:right}
 .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px;border:1px solid rgba(255,255,255,.5)}
@@ -82,20 +82,14 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
  <div class="btns"><button id="b3d">Vista 3D</button><button id="btop">Cenital</button></div>
 </details>
 <div id="legend" class="pn"><h2>Referencias</h2><table>
-<tr><td><span class="ln" style="background:#FF6B5A"></span>Polígono DATA CENTER (KMZ)</td><td class="n">16,6 ha</td></tr>
-<tr><td><span class="sw" style="background:#ffd84d"></span>S/E La Pólvora · 220 kV</td><td class="n">—</td></tr>
-<tr><td><span class="ln" style="background:#ff3b30"></span>Acometida 220 kV (futura)</td><td class="n">—</td></tr>
-<tr><td><span class="sw" style="background:#2f8cff"></span>Landing cables submarinos</td><td class="n">—</td></tr>
-<tr><td><span class="sw" style="background:#2f8cff"></span>Playa Las Torpederas</td><td class="n">costa</td></tr>
-<tr><td colspan="2" style="padding-top:6px;color:var(--mut);font-weight:600;font-size:11px">Zonificación PREMVAL</td></tr>
-<tr><td><span class="sw" style="background:#4d8dff"></span>ZEU PT · Productiva portuaria (predio)</td><td class="n">—</td></tr>
-<tr><td><span class="sw" style="background:#b8a37a"></span>AU / AV · Urbana consolidada</td><td class="n">—</td></tr>
-<tr><td><span class="sw" style="background:#e0a83c"></span>ZEU 9 · 10 · 14 · Extensión urbana</td><td class="n">—</td></tr>
-<tr><td><span class="sw" style="background:#6fbf73"></span>ZI S1 · Infraestructura sanitaria</td><td class="n">—</td></tr>
-<tr><td><span class="sw" style="background:#8a93a0"></span>AP · ZP · ZEU 1·13·B-44 · Otras zonas</td><td class="n">—</td></tr>
-<tr><td><span class="ln" style="background:#a8602c"></span>Levantamiento topo dic-2024 (curvas 0,5 m)</td><td class="n">Lote D3A6</td></tr>
+<tr><td><span class="ln" style="background:#FF6B5A"></span>Predio DATA CENTER · ZEU PT</td><td class="n">16,6 ha</td></tr>
+<tr><td><span class="sw" style="background:#ffd84d"></span>S/E La Pólvora 220 kV y acometida</td><td class="n"></td></tr>
+<tr><td><span class="sw" style="background:#2f8cff"></span>Landing cables submarinos</td><td class="n"></td></tr>
+<tr><td><span class="ln" style="background:#e00000"></span>Cota de seguridad +30 m</td><td class="n">DIRECTEMAR/ITIC</td></tr>
+<tr><td><span class="ln" style="background:#a8602c"></span>Curvas topo dic-2024 · 0,5 m</td><td class="n"></td></tr>
 </table>
-<div class="mut" style="margin-top:6px">Relieve Copernicus GLO-30 (30 m) · cota 0–518 m en el recuadro (predio–costa)</div>
+<div class="mut" style="margin-top:6px">PREMVAL, 5 zonas: AU/AV · ZEU 9·10·14 · ZI S1 · AP/ZP · ZEU 1·13/B-44</div>
+<div class="mut" style="margin-top:4px">Relieve Copernicus GLO-30 (30 m) · cota 0–518 m en el recuadro (predio–costa)</div>
 <div class="mut" style="margin-top:4px">AR1 potencialmente inundable y AUP ensanche Camino La Pólvora (CIP 01148): pendientes de geometría</div></div>
 <script>/**
  * @license
